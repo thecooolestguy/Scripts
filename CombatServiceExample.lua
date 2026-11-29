@@ -1,6 +1,9 @@
 -- made by isaquinhoo (roblox) coolguy3338 (discord)
 
--- The game place may not work due to Roblox Age Verification, as I cant update it to the latest build of the actual game.
+--[[ Hey, My Roblox account is currently blocked from publishing updates due to age verification, 
+so my live demo place runs an older build of my CombatService. 
+Should I submit the matching older version of the script on GitHub, or can I provide a video demonstration alongside the updated script?
+]]
 
 --[[
     CombatService.lua
