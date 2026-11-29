@@ -1,5 +1,3 @@
-```luau
-
 -- made by isaquinhoo (roblox) coolguy3338 (discord)
 
 -- The game place may not work due to Roblox Age Verification, as I cant update it to the latest build of the actual game.
@@ -376,4 +374,3 @@ function CombatService:KnitStart()
 end
 
 return CombatService
-```
