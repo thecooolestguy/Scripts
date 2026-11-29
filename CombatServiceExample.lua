@@ -1,8 +1,12 @@
 -- made by isaquinhoo (roblox) coolguy3338 (discord)
 
---[[ Hey, My Roblox account is currently blocked from publishing updates due to age verification, 
+--[[ 
+Hey, My Roblox account is currently blocked from publishing updates due to age verification, 
 so my live demo place runs an older build of my CombatService. 
 Should I submit the matching older version of the script on GitHub, or can I provide a video demonstration alongside the updated script?
+
+Also, last time that I sent an application, the reviewer said that my demo place was non-existent, but I'm pretty sure the link still works.
+But if not, is it possible to send that video demonstration through Discord that I mentioned?
 ]]
 
 --[[
@@ -94,21 +98,6 @@ local function ScheduleM1Reset(user:Player|Model, duration:number)
 
 end
 
---[[
--- Utility conversion function for directional vectors (currently commented out)
-function cardinalConvert(dir)
-	local angle = math.atan2(dir.X, -dir.Z)
-	local quarterTurn = math.pi / 2
-	angle = -math.round(angle / quarterTurn) * quarterTurn
-
-	local newX = -math.sin(angle)
-	local newZ = -math.cos(angle)
-	if math.abs(newX) <= 1e-10 then newX = 0 end
-	if math.abs(newZ) <= 1e-10 then newZ = 0 end
-	return Vector3.new(newX, 0, newZ)
-end
-]]
-
 -- Checks if an actor is currently able to perform a specific action based on the StateManager
 function CombatService:CanPerform(actor, action:string)
 	local StateManager = Knit.GetService("StateManager")
@@ -117,20 +106,25 @@ function CombatService:CanPerform(actor, action:string)
 	if not actorState then return end
 	if actor.Character:GetAttribute("IsRagdoll") == true or actor.Humanoid.Health <= 0 then return false end
 	
-	local response = StateManager:GetDefinitions(actorState)[action]
+	local response = StateManager:GetDefinitions(actorState)[action] -- Example: CanAttack, CanUseSkills, CanM1, etc...
 	return response
 end
 
+-- Client-accessible version of CanPerform.
 function CombatService.Client:CanPerform(user, action:string)
 	local actor = CombatService:GetActor(user)
 	return CombatService:CanPerform(actor, action)
 end
 
+-- Client-accessible version of GetActor
 function CombatService.Client:GetActor(player:Player)
 	return CombatService:GetActor(player)
 end
 
--- Constructs a standardized wrapper object ("actor") for both Players and NPCs to handle animations, states, and properties uniformly
+--[[
+Constructs a standardized wrapper object ("actor") for both Players and NPCs to handle animations, states, and properties uniformly
+This wrapper is used by all of the other systems.
+]]
 function CombatService:GetActor(user:Player|Model)
 	local PlayerProfiler = Knit.GetService("PlayerProfiler")
 	local CombatService = Knit.GetService("CombatService")
@@ -147,7 +141,8 @@ function CombatService:GetActor(user:Player|Model)
 		end
 		
 		local profile = PlayerProfiler:GetPlayerProfile(player)
-		
+
+		-- Security guard for incase ActorAnimations[id] isnt initialized
 		if not ActorAnimations[player.UserId] then ActorAnimations[player.UserId] = {} end
 	
 		return {
@@ -161,7 +156,7 @@ function CombatService:GetActor(user:Player|Model)
 
 			GetState = function()
 				if not StateManager:GetState(player) then return end
-				return StateManager:GetState(player)
+				return StateManager:GetState(player) -- Example: Stunned, Blocking, SoftStunned, Ragdoll, etc...
 			end,
 
 			SetState = function(state, duration:number?)
@@ -169,7 +164,7 @@ function CombatService:GetActor(user:Player|Model)
 			end,
 
 			LoadAnimation = function(animationData)
-				local preloadedAnim = ActorAnimations[player.UserId][animationData.AnimationId]
+				local preloadedAnim = ActorAnimations[player.UserId][animationData.AnimationId] -- Checks for an already preloaded animation to help with performance.
 				local anim = AnimationService:LoadAnimation(profile.Character, {
 					character = profile.Character,
 					animation = animationData.AnimationId,
@@ -205,6 +200,7 @@ function CombatService:GetActor(user:Player|Model)
 		}
 	end
 
+	-- Incase the user is a non-playable character, then the ID will be the character model itself.
 	if not ActorAnimations[user] then ActorAnimations[user] = {} end
 
 	return {
@@ -289,9 +285,7 @@ local logic = {
 			end
 		end
 
-		local selectedCharacter = "FlowerMan" -- Placeholder for a dynamic character selection retriever
 		require(script[actor.Moveset]):PerformAction("M1", actor, data, currentCombo, onHitResult)
-
 		-- Schedule a reset if they fail to input the next attack within the allotted window
 		ScheduleM1Reset(user, if currentCombo ~= 4 then M1Configs.normal else M1Configs.fourth)
 		
@@ -304,9 +298,7 @@ local logic = {
 	BeginBlock = function(user:Player|Model)
 		local actor = CombatService:GetActor(user)
 		if not CombatService:CanPerform(actor, "CanBlock") then return end
-
-		local selectedCharacter = "FlowerMan"
-		require(script[selectedCharacter]):PerformAction("BeginBlock", actor)
+		require(script[actor.Moveset]):PerformAction("BeginBlock", actor)
 	end,
 	
 	EndBlock = function(user:Player|Model)
@@ -314,8 +306,7 @@ local logic = {
 		if not CombatService:CanPerform(actor, "CanBlock") then return end
 		if actor:GetState() ~= "Blocking" then return end
 		
-		local selectedCharacter = "FlowerMan"
-		require(script[selectedCharacter]):PerformAction("EndBlock", actor)
+		require(script[actor.Moveset]):PerformAction("EndBlock", actor)
 	end,
 	
 	Skill = function(user:Player|Model, skillData:Types.SkillParams) -- NPCs cannot use skills yet
@@ -323,9 +314,7 @@ local logic = {
 		if not CombatService:CanPerform(actor, "CanUseSkills") then return end
 		
 		if not findPattern(actor.Profile.Skills, skillData.skill) then warn("HUUHHH?!?!?!") return end
-
-		local selectedCharacter = "FlowerMan"
-		require(script[selectedCharacter]):PerformAction("UseSkill", actor, skillData)
+		require(script[actor.Moveset]):PerformAction("UseSkill", actor, skillData)
 	end,
 	
 	CancelSkill = function(user:Player|Model, skillData:Types.SkillParams) -- NPCs cannot use skills yet
@@ -333,16 +322,7 @@ local logic = {
 		if not CombatService:CanPerform(actor, "CanUseSkills") then return end
 		
 		if not findPattern(actor.Profile.Skills, skillData.skill) then warn("HUUHHH?!?!?!") return end
-
-		local selectedCharacter = "FlowerMan"
-		require(script[selectedCharacter]):PerformAction("CancelSkill", skillData)
-	end,
-	
-	Dash = function(user:Player|Model, data)
-		local actor = CombatService:GetActor(user)
-		local hum:Humanoid = actor.Humanoid
-		
-		local direction = data.direction		
+		require(script[actor.Moveset]):PerformAction("CancelSkill", skillData)
 	end,
 }
 
